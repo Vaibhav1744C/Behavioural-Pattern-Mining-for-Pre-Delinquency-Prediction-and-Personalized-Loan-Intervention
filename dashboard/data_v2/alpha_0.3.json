@@ -1,0 +1,28 @@
+{
+  "name": "alpha_0.3",
+  "roc_auc": 0.7616090207179284,
+  "pr_auc": 0.4778572534398189,
+  "brier": 0.13495749859778344,
+  "precision": 0.396627408993576,
+  "recall": 0.6115559224102353,
+  "f1": 0.48118201006656924,
+  "threshold": 0.2304455190896988,
+  "confusion_matrix": [
+    [
+      36614,
+      11271
+    ],
+    [
+      4706,
+      7409
+    ]
+  ],
+  "validation_auc": 0.7617349313562931,
+  "train_seconds": 6.592999999993481,
+  "fit_rows": 112000,
+  "validation_rows": 28000,
+  "test_rows": 60000,
+  "input_features": 76,
+  "protocol_sha256": "bec831b276455acf3a148937129ad8ee8006919eaeb2bd1e2b731ecdeb4728b6",
+  "mlflow_run_id": null
+}

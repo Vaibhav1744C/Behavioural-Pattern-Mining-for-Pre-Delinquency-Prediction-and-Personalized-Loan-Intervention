@@ -42,3 +42,19 @@ creates small parquet/JSON fixtures under `dashboard/data_full/`. Sensitivity
 and full-run reference fixtures are copied from `reports/full_run/` when
 present; an absent sensitivity analysis is shown as unavailable rather than
 fabricated.
+# V2 artifact additions
+
+V1 artifacts remain untouched. `reports/v2/artifact_inventory.csv` records local
+large-file sizes. New artifact provenance:
+
+| Artifact | Producer | Regeneration |
+|---|---|---|
+| `reports/v2/RESULTS_SOURCE_OF_TRUTH.json`, mismatch and context-validation CSVs | `src.v2.audit` | `python -m src.v2.audit` |
+| `data/processed/v2/context_*.parquet` | `src.v2.experiments` | `python -m src.v2.experiments --prepare-only` |
+| `models/v2/*.pkl`, split manifest, experiment metrics/predictions | `src.v2.experiments` | `python -m src.v2.experiments` |
+| calibration, faithfulness and drift reports | `src.v2.evaluate` | `python -m src.v2.evaluate` |
+| `dashboard/data_v2/` compact model, schema, borrower inputs, explanations, sequences and report copies | `src.v2.build_demo` | `python -m src.v2.build_demo` |
+| `mlruns/` SQLite tracking and model artifacts | experiment and backfill commands | See `V2_GUIDE.md` |
+
+The compact demo is the only model/data bundle intended for Git. Large research
+data, predictions and MLflow state remain ignored. No uploaded input is unpickled.

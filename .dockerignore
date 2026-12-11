@@ -1,0 +1,14 @@
+*
+!requirements-deploy.txt
+!requirements-v2.txt
+!src/
+!src/**/*.py
+!configs/
+!configs/*.yaml
+!dashboard/
+!dashboard/app_v2.py
+!dashboard/data_v2/
+!dashboard/data_v2/**
+!.streamlit/
+!.streamlit/config.toml
+!Dockerfile

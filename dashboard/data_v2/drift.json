@@ -1,0 +1,503 @@
+{
+  "comparison": "Descriptive distribution check: fitting borrowers issued through 2015 versus 2016 borrowers in the subsample. The model was fitted across years; this is NOT an out-of-time performance test.",
+  "reference_rows": 51944,
+  "current_rows": 42814,
+  "threshold": 0.2,
+  "features": [
+    {
+      "feature": "loan_amnt",
+      "psi": 0.016125470809791043,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "funded_amnt",
+      "psi": 0.015951316387544854,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "term",
+      "psi": 0.04317690908772199,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "int_rate",
+      "psi": 0.08473490639393841,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "installment",
+      "psi": 0.02356825609030861,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "grade",
+      "psi": 0.013597031971784076,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "sub_grade",
+      "psi": 0.023194881556694243,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "emp_length",
+      "psi": 0.008195354563583793,
+      "flag": false,
+      "reference_missing": 0.050034652702910826,
+      "current_missing": 0.06759471201009015
+    },
+    {
+      "feature": "annual_inc",
+      "psi": 0.004914462405959766,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "issue_d",
+      "psi": 9.457102621876523,
+      "flag": true,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "dti",
+      "psi": 0.00470285760645422,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 9.342738356612322e-05
+    },
+    {
+      "feature": "delinq_2yrs",
+      "psi": 0.002031815436384889,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "earliest_cr_line",
+      "psi": 0.0897129572486322,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "fico_range_low",
+      "psi": 0.0020497531266701202,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "fico_range_high",
+      "psi": 0.0020497531266701202,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "inq_last_6mths",
+      "psi": 0.017293318159826855,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "open_acc",
+      "psi": 0.004813125427906942,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "pub_rec",
+      "psi": 0.012222568619345588,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "revol_bal",
+      "psi": 0.00912399377202423,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "revol_util",
+      "psi": 0.039984398405925686,
+      "flag": false,
+      "reference_missing": 0.00046203603881102723,
+      "current_missing": 0.0006306348390713318
+    },
+    {
+      "feature": "total_acc",
+      "psi": 0.007666382091356809,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "collections_12_mths_ex_med",
+      "psi": 3.9600949908344793e-07,
+      "flag": false,
+      "reference_missing": 0.00019251501617126136,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "policy_code",
+      "psi": 7.935082707066553e-07,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "acc_now_delinq",
+      "psi": 3.9661193002992283e-07,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "tot_coll_amt",
+      "psi": 0.009010383611776815,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "tot_cur_bal",
+      "psi": 0.0012453179832688152,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "total_rev_hi_lim",
+      "psi": 0.003644498134283832,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "acc_open_past_24mths",
+      "psi": 0.011677333362520345,
+      "flag": false,
+      "reference_missing": 0.057600492838441396,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "avg_cur_bal",
+      "psi": 0.0005629983031152429,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "bc_open_to_buy",
+      "psi": 0.025424076483891757,
+      "flag": false,
+      "reference_missing": 0.06639842907746804,
+      "current_missing": 0.010720792264212641
+    },
+    {
+      "feature": "bc_util",
+      "psi": 0.04054943421848003,
+      "flag": false,
+      "reference_missing": 0.06714923764053596,
+      "current_missing": 0.011117858644368664
+    },
+    {
+      "feature": "chargeoff_within_12_mths",
+      "psi": 3.9600949908344793e-07,
+      "flag": false,
+      "reference_missing": 0.00019251501617126136,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "delinq_amnt",
+      "psi": 3.9661193002992283e-07,
+      "flag": false,
+      "reference_missing": 3.850300323425227e-05,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "mo_sin_old_il_acct",
+      "psi": 0.007126422814200693,
+      "flag": false,
+      "reference_missing": 0.10869397813029416,
+      "current_missing": 0.029359555285654225
+    },
+    {
+      "feature": "mo_sin_old_rev_tl_op",
+      "psi": 0.018339470925301398,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "mo_sin_rcnt_rev_tl_op",
+      "psi": 0.002856316944320033,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "mo_sin_rcnt_tl",
+      "psi": 0.0033767001315413445,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "mort_acc",
+      "psi": 0.016086958886923602,
+      "flag": false,
+      "reference_missing": 0.057600492838441396,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "mths_since_recent_bc",
+      "psi": 0.00722611679033323,
+      "flag": false,
+      "reference_missing": 0.06578238102572001,
+      "current_missing": 0.009973373195683656
+    },
+    {
+      "feature": "mths_since_recent_inq",
+      "psi": 0.0007227179962628265,
+      "flag": false,
+      "reference_missing": 0.15251039581087325,
+      "current_missing": 0.10459195590227496
+    },
+    {
+      "feature": "num_accts_ever_120_pd",
+      "psi": 0.0019138701455254739,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_actv_bc_tl",
+      "psi": 0.006296528366820909,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_actv_rev_tl",
+      "psi": 0.010708419357853907,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_bc_sats",
+      "psi": 0.007218169642059922,
+      "flag": false,
+      "reference_missing": 0.0680540582165409,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_bc_tl",
+      "psi": 0.037693196836456624,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_il_tl",
+      "psi": 0.00034399627235868796,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_op_rev_tl",
+      "psi": 0.007720451983906366,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_rev_accts",
+      "psi": 0.023357386032631527,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_rev_tl_bal_gt_0",
+      "psi": 0.01039729031057507,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_sats",
+      "psi": 0.004671548688588037,
+      "flag": false,
+      "reference_missing": 0.0680540582165409,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_tl_120dpd_2m",
+      "psi": 1.8198903993217502e-07,
+      "flag": false,
+      "reference_missing": 0.11094640381949793,
+      "current_missing": 0.0486756668379502
+    },
+    {
+      "feature": "num_tl_30dpd",
+      "psi": 1.3034227229547812e-07,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_tl_90g_dpd_24m",
+      "psi": 1.3034227229547812e-07,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "num_tl_op_past_12m",
+      "psi": 0.009272196321489378,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "pct_tl_nvr_dlq",
+      "psi": 0.005313493717517012,
+      "flag": false,
+      "reference_missing": 0.08151085784691206,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "percent_bc_gt_75",
+      "psi": 0.04997742968229932,
+      "flag": false,
+      "reference_missing": 0.0668797166178962,
+      "current_missing": 0.010814219647778765
+    },
+    {
+      "feature": "pub_rec_bankruptcies",
+      "psi": 0.005134424168083794,
+      "flag": false,
+      "reference_missing": 0.0017518866471584783,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "tax_liens",
+      "psi": 3.962353732029518e-07,
+      "flag": false,
+      "reference_missing": 0.00013476051131988296,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "tot_hi_cred_lim",
+      "psi": 0.0022922850918023195,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "total_bal_ex_mort",
+      "psi": 0.004649926137573452,
+      "flag": false,
+      "reference_missing": 0.057600492838441396,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "total_bc_limit",
+      "psi": 0.00292466598754212,
+      "flag": false,
+      "reference_missing": 0.057600492838441396,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "total_il_high_credit_limit",
+      "psi": 0.007988542468682528,
+      "flag": false,
+      "reference_missing": 0.08127983982750654,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "sec_app_earliest_cr_line",
+      "psi": null,
+      "flag": false,
+      "reference_missing": 1.0,
+      "current_missing": 1.0
+    },
+    {
+      "feature": "salary_stability_idx",
+      "psi": 0.0006734630409410383,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "salary_delay_trend",
+      "psi": 0.00042098718741852693,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "savings_slope",
+      "psi": 0.009166674187005619,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "savings_volatility",
+      "psi": 0.002169726273953897,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "cashflow_compression",
+      "psi": 0.00040002925333078917,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "emi_stress_count",
+      "psi": 0.003158136929414834,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "seq_len",
+      "psi": 7.935082707066553e-07,
+      "flag": false,
+      "reference_missing": 0.0,
+      "current_missing": 0.0
+    },
+    {
+      "feature": "model_score",
+      "psi": 0.008538644199339213,
+      "flag": false
+    }
+  ]
+}

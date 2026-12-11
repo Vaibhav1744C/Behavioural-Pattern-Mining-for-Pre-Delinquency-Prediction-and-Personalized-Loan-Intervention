@@ -1,0 +1,497 @@
+{
+  "python": "3.10.7",
+  "git_head": "79184aa92cd3707db45dc9eaca30e50cb8cf7fae",
+  "working_changes_before_v2": [
+    ".gitignore",
+    "reports/baseline_results.json"
+  ],
+  "sources": {
+    "baseline_results.json": {
+      "sha256": "996758841443e3b5cb92f115bef1e658fb11f293f95b43441ca31f8aec0e0dc6",
+      "reported": {
+        "paper_target_auc": 0.731,
+        "paper_split": "70/30",
+        "our_split": "70/30",
+        "results": [
+          {
+            "label": "XGBoost \u2014 vanilla (paper primary)",
+            "auc_roc": 0.7346,
+            "f1": 0.1881,
+            "precision": 0.5875,
+            "recall": 0.112,
+            "confusion_matrix": [
+              [
+                440983,
+                8949
+              ],
+              [
+                101093,
+                12746
+              ]
+            ]
+          },
+          {
+            "label": "XGBoost + scale_pos_weight",
+            "auc_roc": 0.7352,
+            "f1": 0.4509,
+            "precision": 0.338,
+            "recall": 0.6772,
+            "confusion_matrix": [
+              [
+                298928,
+                151004
+              ],
+              [
+                36748,
+                77091
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "baseline_subsample_results.json": {
+      "sha256": "bcd8bd7f4f6bdbed380c2bc811164ea754b355cae3893ef664264b7beabca0ad",
+      "reported": {
+        "model": "Static XGBoost \u2014 200,000 borrower subsample",
+        "train_rows": 140000,
+        "test_rows": 60000,
+        "id_file": "data\\processed\\subsample_loan_ids.parquet",
+        "encoding": "baseline_xgboost.preprocess_features",
+        "hyperparameters": {
+          "max_depth": 6,
+          "min_child_weight": 5,
+          "gamma": 10,
+          "objective": "binary:logistic",
+          "eval_metric": "auc",
+          "n_estimators": 300,
+          "learning_rate": 0.1,
+          "subsample": 0.8,
+          "colsample_bytree": 0.8,
+          "random_state": 42,
+          "n_jobs": -1
+        },
+        "results": [
+          {
+            "label": "XGBoost vanilla \u2014 200k fixed-ID subset",
+            "auc_roc": 0.7254,
+            "f1": 0.1624,
+            "precision": 0.5704,
+            "recall": 0.0947,
+            "confusion_matrix": [
+              [
+                47021,
+                864
+              ],
+              [
+                10968,
+                1147
+              ]
+            ],
+            "pr_auc": 0.4018
+          },
+          {
+            "label": "XGBoost scale_pos_weight \u2014 200k fixed-ID subset",
+            "auc_roc": 0.7248,
+            "f1": 0.4441,
+            "precision": 0.341,
+            "recall": 0.6366,
+            "confusion_matrix": [
+              [
+                32984,
+                14901
+              ],
+              [
+                4403,
+                7712
+              ]
+            ],
+            "pr_auc": 0.4009
+          }
+        ]
+      }
+    },
+    "full_metrics_comparison.json": {
+      "sha256": "eade5106babd582afe1fda656d46d202be65fa3155297191ad2eeab46ab93887",
+      "reported": [
+        {
+          "label": "Static XGBoost (t=0.5)",
+          "threshold": 0.5,
+          "roc_auc": 0.7345,
+          "pr_auc": 0.415,
+          "precision": 0.5861,
+          "recall": 0.1116,
+          "f1": 0.1875,
+          "tp": 12706,
+          "fp": 8972,
+          "tn": 440960,
+          "fn": 101133,
+          "confusion_matrix": [
+            [
+              440960,
+              8972
+            ],
+            [
+              101133,
+              12706
+            ]
+          ]
+        },
+        {
+          "label": "Static XGBoost (t=0.221 best-F1)",
+          "threshold": 0.221,
+          "roc_auc": 0.7345,
+          "pr_auc": 0.415,
+          "precision": 0.3511,
+          "recall": 0.6334,
+          "f1": 0.4518,
+          "tp": 72100,
+          "fp": 133250,
+          "tn": 316682,
+          "fn": 41739,
+          "confusion_matrix": [
+            [
+              316682,
+              133250
+            ],
+            [
+              41739,
+              72100
+            ]
+          ]
+        },
+        {
+          "label": "Behav XGBoost (t=0.5)",
+          "threshold": 0.5,
+          "roc_auc": 0.7698,
+          "pr_auc": 0.4847,
+          "precision": 0.6181,
+          "recall": 0.2332,
+          "f1": 0.3387,
+          "tp": 26551,
+          "fp": 16406,
+          "tn": 433526,
+          "fn": 87288,
+          "confusion_matrix": [
+            [
+              433526,
+              16406
+            ],
+            [
+              87288,
+              26551
+            ]
+          ]
+        },
+        {
+          "label": "Behav XGBoost (t=0.243 best-F1)",
+          "threshold": 0.243,
+          "roc_auc": 0.7698,
+          "pr_auc": 0.4847,
+          "precision": 0.4092,
+          "recall": 0.6127,
+          "f1": 0.4907,
+          "tp": 69751,
+          "fp": 100695,
+          "tn": 349237,
+          "fn": 44088,
+          "confusion_matrix": [
+            [
+              349237,
+              100695
+            ],
+            [
+              44088,
+              69751
+            ]
+          ]
+        },
+        {
+          "label": "LSTM (t=0.5)",
+          "threshold": 0.5,
+          "roc_auc": 0.6379,
+          "pr_auc": 0.3301,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "tn": 449931,
+          "fn": 113839,
+          "confusion_matrix": [
+            [
+              449931,
+              1
+            ],
+            [
+              113839,
+              0
+            ]
+          ]
+        },
+        {
+          "label": "LSTM (t=0.187 best-F1)",
+          "threshold": 0.187,
+          "roc_auc": 0.6379,
+          "pr_auc": 0.3301,
+          "precision": 0.3667,
+          "recall": 0.3911,
+          "f1": 0.3785,
+          "tp": 44526,
+          "fp": 76891,
+          "tn": 373041,
+          "fn": 69313,
+          "confusion_matrix": [
+            [
+              373041,
+              76891
+            ],
+            [
+              69313,
+              44526
+            ]
+          ]
+        }
+      ]
+    },
+    "xgboost_behavioural_results.json": {
+      "sha256": "b7a6b0093a6ecd152d6f724f18437e68017b4a04b614ef150c41357532759021",
+      "reported": {
+        "model": "XGBoost static+behavioural",
+        "static_only_baseline_auc": 0.7345,
+        "n_features": 76,
+        "n_static": 70,
+        "n_behavioural": 7,
+        "results": [
+          {
+            "label": "XGBoost static+behavioural (vanilla)",
+            "auc_roc": 0.7686,
+            "f1": 0.3229,
+            "precision": 0.6272,
+            "recall": 0.2174,
+            "confusion_matrix": [
+              [
+                435216,
+                14716
+              ],
+              [
+                89086,
+                24753
+              ]
+            ]
+          },
+          {
+            "label": "XGBoost static+behavioural + scale_pos_weight",
+            "auc_roc": 0.769,
+            "f1": 0.4836,
+            "precision": 0.3738,
+            "recall": 0.6846,
+            "confusion_matrix": [
+              [
+                319359,
+                130573
+              ],
+              [
+                35900,
+                77939
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "xgboost_behavioural_results_subsample.json": {
+      "sha256": "e953a597ee6df9a83be579718cac8d61a14c6a2d9ab97884669ec841b2ce53dc",
+      "reported": {
+        "model": "XGBoost static+behavioural",
+        "train_rows": 140000,
+        "test_rows": 60000,
+        "static_only_baseline_auc": 0.7345,
+        "n_features": 76,
+        "n_static": 70,
+        "n_behavioural": 7,
+        "results": [
+          {
+            "label": "XGBoost static+behavioural (vanilla)",
+            "auc_roc": 0.7625,
+            "pr_auc": 0.4781,
+            "f1": 0.3058,
+            "precision": 0.628,
+            "recall": 0.2021,
+            "confusion_matrix": [
+              [
+                46435,
+                1450
+              ],
+              [
+                9667,
+                2448
+              ]
+            ]
+          },
+          {
+            "label": "XGBoost static+behavioural + scale_pos_weight",
+            "auc_roc": 0.7596,
+            "pr_auc": 0.4747,
+            "f1": 0.4777,
+            "precision": 0.3807,
+            "recall": 0.6411,
+            "confusion_matrix": [
+              [
+                35248,
+                12637
+              ],
+              [
+                4348,
+                7767
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "lstm_results.json": {
+      "sha256": "8e84d442fafa3aaad491cd092e3c45aecba0b1bd4bcd902168738b8700081c8f",
+      "reported": {
+        "model": "LSTM",
+        "sequences": "lstm_sequences_dense.npy",
+        "pos_weight_used": false,
+        "best_val_auc": 0.0,
+        "xgboost_baseline_auc": 0.7345,
+        "results": [
+          {
+            "label": "LSTM vanilla",
+            "auc_roc": 0.6371,
+            "f1": 0.0,
+            "precision": 0.3333,
+            "recall": 0.0,
+            "confusion_matrix": [
+              [
+                449930,
+                2
+              ],
+              [
+                113838,
+                1
+              ]
+            ]
+          }
+        ],
+        "training_history": []
+      }
+    },
+    "surrogate_fidelity_subsample.json": {
+      "sha256": "83c2a9c3bc4f81fbe63b04d8c079a3c9d59cd73f78afb6ae781e7443b1cc5294",
+      "reported": {
+        "xgb_behavioural": 0.775,
+        "paper_r2": 0.807
+      }
+    },
+    "sensitivity_sweep.json": {
+      "sha256": "e516670d3f2378a8e0bf80925a31c70a32679dab15bc2710d48a41ba2f1a3d8a",
+      "reported": {
+        "description": "Vanilla XGBoost sensitivity sweep on fixed 200,000-loan subsample; all behavioral variants use the same 140,000 train IDs and 60,000 test IDs.",
+        "rows": [
+          {
+            "run": "static_subsample",
+            "p_shock_default": null,
+            "p_shock_nondefault": null,
+            "seed": null,
+            "model": "static XGBoost vanilla",
+            "roc_auc": 0.7254,
+            "pr_auc": 0.4018,
+            "test_rows": 60000,
+            "source": "baseline_subsample_results.json"
+          },
+          {
+            "run": "null",
+            "p_shock_default": 0.2,
+            "p_shock_nondefault": 0.2,
+            "seed": 42,
+            "model": "behavioral XGBoost vanilla",
+            "roc_auc": 0.7255,
+            "pr_auc": 0.4009,
+            "test_rows": 60000,
+            "source": "xgboost_behavioural_results_null.json"
+          },
+          {
+            "run": "p025_020_s43",
+            "p_shock_default": 0.25,
+            "p_shock_nondefault": 0.2,
+            "seed": 43,
+            "model": "behavioral XGBoost vanilla",
+            "roc_auc": 0.7269,
+            "pr_auc": 0.403,
+            "test_rows": 60000,
+            "source": "xgboost_behavioural_results_p025_020_s43.json"
+          },
+          {
+            "run": "p028_017_s43",
+            "p_shock_default": 0.28,
+            "p_shock_nondefault": 0.17,
+            "seed": 43,
+            "model": "behavioral XGBoost vanilla",
+            "roc_auc": 0.7329,
+            "pr_auc": 0.414,
+            "test_rows": 60000,
+            "source": "xgboost_behavioural_results_p028_017_s43.json"
+          },
+          {
+            "run": "p030_015_s43",
+            "p_shock_default": 0.3,
+            "p_shock_nondefault": 0.15,
+            "seed": 43,
+            "model": "behavioral XGBoost vanilla",
+            "roc_auc": 0.7408,
+            "pr_auc": 0.4291,
+            "test_rows": 60000,
+            "source": "xgboost_behavioural_results_p030_015_s43.json"
+          },
+          {
+            "run": "main_subsample",
+            "p_shock_default": 0.35,
+            "p_shock_nondefault": 0.12,
+            "seed": 42,
+            "model": "behavioral XGBoost vanilla",
+            "roc_auc": 0.7625,
+            "pr_auc": 0.4781,
+            "test_rows": 60000,
+            "source": "xgboost_behavioural_results_subsample.json"
+          }
+        ]
+      }
+    }
+  },
+  "cleaning": {
+    "rows": 1879234,
+    "columns": 71,
+    "drops_by_reason": {
+      "leaky: hardship programme (post-distress)": 15,
+      "leaky: repayment activity (post-disbursement)": 13,
+      "45.2% missing (>40%)": 12,
+      "96.8% missing (>40%)": 11,
+      "identifier or free text (not used by base paper)": 5,
+      "leaky: credit data refreshed post-origination": 3,
+      "96.2% missing (>40%)": 2,
+      "target source (dropped after target construction)": 1,
+      "100.0% missing (>40%)": 1,
+      "leaky: debt settlement (post-default)": 1,
+      "leaky: investor funding mechanics": 1,
+      "83.4% missing (>40%)": 1,
+      "73.9% missing (>40%)": 1,
+      "76.6% missing (>40%)": 1,
+      "66.9% missing (>40%)": 1,
+      "52.9% missing (>40%)": 1,
+      "50.8% missing (>40%)": 1,
+      "46.8% missing (>40%)": 1
+    },
+    "leaky_drops": 33,
+    "sparse_drops": 33
+  },
+  "context_validation": {
+    "rows": 200000,
+    "ids_match": true,
+    "finite": true
+  },
+  "metric_policy": "Historical values retain source and cohort; V2 metrics are separate. No historical best-F1 threshold is assumed validation-selected."
+}

@@ -1,0 +1,28 @@
+{
+  "name": "behavioural_no_issue_d",
+  "roc_auc": 0.7533569701208844,
+  "pr_auc": 0.46274985874965757,
+  "brier": 0.13679136063779704,
+  "precision": 0.3986169847982627,
+  "recall": 0.5757325629385059,
+  "f1": 0.471076891905582,
+  "threshold": 0.2406506985425949,
+  "confusion_matrix": [
+    [
+      37362,
+      10523
+    ],
+    [
+      5140,
+      6975
+    ]
+  ],
+  "validation_auc": 0.7548865803853857,
+  "train_seconds": 6.780999999988126,
+  "fit_rows": 112000,
+  "validation_rows": 28000,
+  "test_rows": 60000,
+  "input_features": 75,
+  "protocol_sha256": "bec831b276455acf3a148937129ad8ee8006919eaeb2bd1e2b731ecdeb4728b6",
+  "mlflow_run_id": null
+}

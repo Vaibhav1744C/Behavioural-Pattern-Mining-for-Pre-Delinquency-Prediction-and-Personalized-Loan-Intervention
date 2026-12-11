@@ -1,0 +1,28 @@
+{
+  "name": "static_no_issue_d",
+  "roc_auc": 0.7152708543748907,
+  "pr_auc": 0.3857489065344205,
+  "brier": 0.14527461890615037,
+  "precision": 0.3338870431893688,
+  "recall": 0.6304581097812629,
+  "f1": 0.43656940356091567,
+  "threshold": 0.21276047825813293,
+  "confusion_matrix": [
+    [
+      32647,
+      15238
+    ],
+    [
+      4477,
+      7638
+    ]
+  ],
+  "validation_auc": 0.7215951494885199,
+  "train_seconds": 6.514999999999418,
+  "fit_rows": 112000,
+  "validation_rows": 28000,
+  "test_rows": 60000,
+  "input_features": 68,
+  "protocol_sha256": "bec831b276455acf3a148937129ad8ee8006919eaeb2bd1e2b731ecdeb4728b6",
+  "mlflow_run_id": null
+}

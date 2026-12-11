@@ -1,0 +1,8 @@
+item,values,resolution
+Static full AUC,baseline_results=0.7346; full_metrics=0.7345; README=0.7345,Distinct saved outputs; baseline_results is locally modified. No canonical full-run score asserted.
+Behavioural full AUC,training report=0.7686; full_metrics=0.7698,Retain source-qualified historical values; no local full behavioural model to adjudicate.
+LSTM AUC,lstm_results=0.6371; full_metrics=0.6379,Retain both. Training report has empty history and best_val_auc=0; GPU rerun deferred.
+Subsample feature report rows,report=50000; actual context=200000,Existing report describes one chunk; validate actual parquet.
+Null control protocol,existing=0.20/0.20; proposed=0.12/0.12,Keep historical null; execute controlled V2 null separately.
+Sensitivity seed,historical sweep mixes 42/43 and nondefault probabilities,V2 fixes seed=42 and nondefault=0.12.
+Cleaned columns,actual parquet=71; README=71; plan mentions 85,Actual schema is authoritative for the current data; input and encoded feature counts are separate.
