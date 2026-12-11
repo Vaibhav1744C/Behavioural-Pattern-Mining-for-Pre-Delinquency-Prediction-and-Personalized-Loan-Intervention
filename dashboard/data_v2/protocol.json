@@ -1,0 +1,55 @@
+{
+  "sha256": "bec831b276455acf3a148937129ad8ee8006919eaeb2bd1e2b731ecdeb4728b6",
+  "config": {
+    "seed": 42,
+    "data_root": "data",
+    "ids": "data/processed/subsample_loan_ids.parquet",
+    "output": "reports/v2",
+    "models": "models/v2",
+    "validation_fraction": 0.2,
+    "threads": 6,
+    "gaps": [
+      0.0,
+      0.03,
+      0.06,
+      0.11,
+      0.17,
+      0.23
+    ],
+    "alphas": [
+      0.3,
+      0.6,
+      0.9
+    ],
+    "p_shock_nondefault": 0.12,
+    "alpha": 0.6,
+    "label": "early_default",
+    "context_features": [
+      "salary_stability_idx",
+      "salary_delay_trend",
+      "savings_slope",
+      "savings_volatility",
+      "cashflow_compression",
+      "emi_stress_count",
+      "seq_len"
+    ],
+    "xgboost": {
+      "max_depth": 6,
+      "min_child_weight": 5,
+      "gamma": 10,
+      "n_estimators": 300,
+      "learning_rate": 0.1,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "objective": "binary:logistic",
+      "eval_metric": "auc",
+      "tree_method": "hist",
+      "device": "cpu"
+    }
+  },
+  "rows": 200000,
+  "generator": "V2 training-only static-stress scaling; grade and percentage inputs parsed; seed keyed by borrower ID",
+  "comparison": "All V2 models use identical fit/validation/test IDs; not directly comparable with V1 training size",
+  "threshold": "best F1 on validation only",
+  "sequences": "Generated in memory in chunks; only context summaries retained"
+}

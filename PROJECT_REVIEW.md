@@ -935,3 +935,10 @@ LSTM at threshold=0.5 predicts all-negative (conservative). At its optimal thres
 ---
 
 *Document prepared for midsem project review. All code is version-controlled at the GitHub repo above.*
+# V2 review addendum
+
+The original review below documents V1. CPU-first V2 implementation and commands
+are described in [V2_GUIDE.md](V2_GUIDE.md). Current measured V2 results belong in
+`reports/v2/`, with generated presentation notes in `PRESENTATION_GUIDE_V2.md`.
+Historical metric discrepancies are preserved in `reports/v2/metric_mismatches.csv`.
+GPU comparisons and the separately trained out-of-time evaluation are deferred.

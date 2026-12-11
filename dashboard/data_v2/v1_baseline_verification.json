@@ -1,0 +1,24 @@
+{
+  "source_model_sha256": "8842e34b79c9bf5f1d1bf5316e102b65cf9fae500884ae957ad344ccc1b19af2",
+  "rows": 563771,
+  "metrics": {
+    "roc_auc": 0.7345626453760743,
+    "pr_auc": 0.4153331661080834,
+    "brier": 0.1418813207606822,
+    "precision": 0.5875086425443651,
+    "recall": 0.11196514375565492,
+    "f1": 0.18808564640606784,
+    "threshold": 0.5,
+    "confusion_matrix": [
+      [
+        440983,
+        8949
+      ],
+      [
+        101093,
+        12746
+      ]
+    ]
+  },
+  "note": "Separate verification of the currently available local V1 baseline; historical reports left unchanged."
+}

@@ -1,0 +1,28 @@
+{
+  "name": "behavioural",
+  "roc_auc": 0.7595088047780592,
+  "pr_auc": 0.47340252213220796,
+  "brier": 0.13552334621957612,
+  "precision": 0.40314046765659667,
+  "recall": 0.5848947585637639,
+  "f1": 0.47730028290448606,
+  "threshold": 0.2417495846748352,
+  "confusion_matrix": [
+    [
+      37394,
+      10491
+    ],
+    [
+      5029,
+      7086
+    ]
+  ],
+  "validation_auc": 0.7596821238070414,
+  "train_seconds": 5.8439999999973224,
+  "fit_rows": 112000,
+  "validation_rows": 28000,
+  "test_rows": 60000,
+  "input_features": 76,
+  "protocol_sha256": "bec831b276455acf3a148937129ad8ee8006919eaeb2bd1e2b731ecdeb4728b6",
+  "mlflow_run_id": null
+}

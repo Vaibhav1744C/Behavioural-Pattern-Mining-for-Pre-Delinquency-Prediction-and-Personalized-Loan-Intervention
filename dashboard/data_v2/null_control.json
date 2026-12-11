@@ -1,0 +1,11 @@
+{
+  "lift": -0.0005858857316145549,
+  "paired_bootstrap_95_ci": [
+    -0.0015181840344468788,
+    0.0004039965660963241
+  ],
+  "resamples": 200,
+  "p_shock_default": 0.12,
+  "p_shock_nondefault": 0.12,
+  "interpretation": "Equal probabilities remove the explicit label-conditioned shock gap; finite-sample lift is not constrained to zero."
+}

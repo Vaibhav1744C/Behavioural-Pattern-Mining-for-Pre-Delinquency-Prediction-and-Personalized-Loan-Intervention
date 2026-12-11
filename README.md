@@ -1,5 +1,11 @@
 # Behavioural Pattern Mining for Explainable Pre-Delinquency Prediction
 
+**CPU-first V2:** see [V2_GUIDE.md](V2_GUIDE.md) for the enhanced review dashboard,
+controlled experiments, API, MLflow, and Docker commands. Start the new demo with
+`python -m streamlit run dashboard/app_v2.py`. V2 evidence is stored separately in
+`reports/v2/`; the original instructions and results below describe V1.
+GPU comparisons and the separate out-of-time evaluation remain deferred.
+
 Group 4, CSE (AI), VIT — Semester 1, AY 2026-27
 Guide: Dr. Sangita Maheshwar Jaybhaye
 

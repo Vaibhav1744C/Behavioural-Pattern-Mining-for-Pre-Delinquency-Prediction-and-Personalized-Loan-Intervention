@@ -1,0 +1,35 @@
+{
+  "test_sample_rows": 5000,
+  "random_repeats": 20,
+  "method": "Replace transformed features by fitting-cohort medians; no refitting; one-hot validity not guaranteed.",
+  "rows": [
+    {
+      "k": 1,
+      "top_shap_auc_drop": 0.026401147108512157,
+      "random_auc_drop_mean": 0.00036095956376652196,
+      "random_auc_drop_sd": 0.00036494199937014775,
+      "top_shap_mean_absolute_score_change": 0.06290246546268463,
+      "random_mean_absolute_score_change": 0.001968968386063352
+    },
+    {
+      "k": 3,
+      "top_shap_auc_drop": 0.0619115959613149,
+      "random_auc_drop_mean": 0.0018779925904934603,
+      "random_auc_drop_sd": 0.0012691534323317154,
+      "top_shap_mean_absolute_score_change": 0.08650587499141693,
+      "random_mean_absolute_score_change": 0.0058183928718790415
+    },
+    {
+      "k": 5,
+      "top_shap_auc_drop": 0.09768833424375711,
+      "random_auc_drop_mean": 0.0027031732633763573,
+      "random_auc_drop_sd": 0.0012993849049502844,
+      "top_shap_mean_absolute_score_change": 0.09728047996759415,
+      "random_mean_absolute_score_change": 0.009024225315079093
+    }
+  ],
+  "surrogate": "V2 depth-4 regression tree trained on fitting-cohort model scores, separate from V1 fuzzy surrogate",
+  "surrogate_test_r2": 0.7748424264753522,
+  "shap_surrogate_spearman": 0.36310390136898835,
+  "caveat": "Perturbation is a model sensitivity test; correlated features and off-manifold replacements limit interpretation."
+}
