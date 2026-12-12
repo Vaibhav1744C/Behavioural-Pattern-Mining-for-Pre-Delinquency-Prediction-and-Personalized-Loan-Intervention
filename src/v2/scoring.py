@@ -28,12 +28,33 @@ def tier(score, reference):
 
 
 @lru_cache(maxsize=1)
+def _patch_imputers(model):
+    """Fix sklearn 1.7→1.8 rename: _fill_dtype → _fit_dtype on SimpleImputer."""
+    from sklearn.impute import SimpleImputer
+    from sklearn.pipeline import Pipeline
+    from sklearn.compose import ColumnTransformer
+    objects = []
+    if hasattr(model, 'named_steps'):
+        objects = list(model.named_steps.values())
+    for obj in objects:
+        if isinstance(obj, ColumnTransformer):
+            for _, transformer, _ in obj.transformers_:
+                if isinstance(transformer, Pipeline):
+                    for step in transformer.named_steps.values():
+                        if isinstance(step, SimpleImputer):
+                            if hasattr(step, '_fill_dtype') and not hasattr(step, '_fit_dtype'):
+                                step._fit_dtype = step._fill_dtype
+                            elif hasattr(step, '_fit_dtype') and not hasattr(step, '_fill_dtype'):
+                                step._fill_dtype = step._fit_dtype
+
+
 def bundle():
     metadata = json.loads((BUNDLE/'schema.json').read_text())
     if sha256(BUNDLE/'model.pkl') != metadata['model_id']:
         raise ValueError('Demo model checksum differs from its schema/reference bundle')
     with (BUNDLE/'model.pkl').open('rb') as stream:
         model = pickle.load(stream)  # Only the locally built, trusted model artifact.
+    _patch_imputers(model)
     if os.environ.get('BPM_USE_REGISTRY') == '1':
         from .tracking import setup
         from mlflow import MlflowClient
