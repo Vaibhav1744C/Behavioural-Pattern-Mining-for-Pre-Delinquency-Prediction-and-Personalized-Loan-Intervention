@@ -14,7 +14,7 @@ st.set_page_config(page_title='Behavioural Risk',layout='wide')
 st.markdown(f'<style>{CUSTOM_CSS}</style>', unsafe_allow_html=True)
 st.sidebar.title('Behavioural Risk')
 st.sidebar.caption('Loan monitoring & intervention')
-pages=['Borrower Explorer','Portfolio','Score a Borrower','What-if','Agent Workflow','Results','Experiments','MLOps','Methodology and Limitations']
+pages=['Borrower Explorer','Portfolio','Score a Borrower','What-if','Agent Workflow','Results']
 page=st.sidebar.radio('Navigate',pages)
 st.sidebar.caption('Research environment · Synthetic behavioural data')
 st.title(page)
@@ -142,44 +142,19 @@ elif page=='Agent Workflow':
         st.write(result['recommended_action'])
         st.caption(result['rule_id'])
         display(result)
-elif page in ['Results','Experiments']:
-    names=['static.json','behavioural.json'] if page=='Results' else ['sensitivity.csv','ablation.csv','calibration.json','faithfulness.json']
+elif page=='Results':
+    names=['static.json','behavioural.json']
     for name in names:
         path=BUNDLE/name
         if not path.exists():
             continue
-        st.subheader(name.replace('.json','').replace('.csv','').replace('_',' ').title())
-        if path.suffix=='.csv':
-            values=pd.read_csv(path)
-            if 'gap' in values:
-                metric=st.selectbox('Performance metric',['lift','roc_auc','pr_auc'])
-                st.plotly_chart(px.line(values,x='gap',y=metric,markers=True),width='stretch')
-            st.dataframe(values,hide_index=True,width='stretch')
+        st.subheader(name.replace('.json','').replace('_',' ').title())
+        result=json.loads(path.read_text())
+        if 'roc_auc' in result:
+            st.dataframe(pd.DataFrame([{k:result[k] for k in ['roc_auc','pr_auc','precision','recall','f1']}]),hide_index=True)
         else:
-            result=json.loads(path.read_text())
-            if 'roc_auc' in result:
-                st.dataframe(pd.DataFrame([{k:result[k] for k in ['roc_auc','pr_auc','precision','recall','f1']}]),hide_index=True)
-            else:
-                st.json(result,expanded=False)
-elif page=='MLOps':
-    for name in ['registry.json','drift.json']:
-        path=BUNDLE/name
-        st.subheader('Model registry' if name=='registry.json' else 'Distribution monitoring')
-        if path.exists():
-            result=json.loads(path.read_text())
-            if isinstance(result,dict) and 'features' in result:
-                values=pd.DataFrame(result['features'])
-                flagged=st.checkbox('Show flagged features only')
-                st.dataframe(values[values.flag] if flagged else values,hide_index=True)
-            else:
-                st.json(result,expanded=False)
-        else:
-            st.info('Registry information is currently unavailable.')
+            st.json(result,expanded=False)
 else:
     st.write('Lending Club loan risk analysis with synthetic monthly behaviour, XGBoost scoring, SHAP explanations and deterministic intervention rules.')
     st.write('Risk tiers use training-cohort score percentiles. Displayed scores are uncalibrated. Threshold selection uses validation data.')
     st.write('Synthetic behaviour uses label-conditioned shock probabilities. Model what-if scenarios require further validation for practical lending use.')
-    with st.expander('Evaluation and data audit'):
-        path=BUNDLE/'metric_mismatches.csv'
-        if path.exists():
-            st.dataframe(pd.read_csv(path),hide_index=True)
