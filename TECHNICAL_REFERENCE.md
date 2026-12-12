@@ -1,0 +1,631 @@
+# Technical Reference — Complete Codebase Walkthrough
+
+**Project:** Behavioural Pattern Mining for Explainable Pre-Delinquency Prediction  
+**Group 4 | CSE (AI) | VIT Pune | AY 2026-27**
+
+This document explains every file in the codebase, every library used, every algorithm applied, and every design decision made. It is written to answer examiner questions from the code level up.
+
+---
+
+## Table of Contents
+
+1. [Libraries Used and Why](#1-libraries-used-and-why)
+2. [Data Files — What is Stored Where](#2-data-files--what-is-stored-where)
+3. [Source Code — Every File Explained](#3-source-code--every-file-explained)
+4. [Algorithm Details](#4-algorithm-details)
+5. [Data Flow — End to End](#5-data-flow--end-to-end)
+6. [Key Design Decisions with Justification](#6-key-design-decisions-with-justification)
+7. [How the Dashboard Works Technically](#7-how-the-dashboard-works-technically)
+
+---
+
+## 1. Libraries Used and Why
+
+### Core Data Processing
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `pandas` | 2.x | Primary DataFrame operations — cleaning, merging, groupby, feature computation. All tabular data lives in pandas DataFrames. |
+| `numpy` | 1.x | Numerical operations — AR(1) noise generation, array reshaping for LSTM, z-score computation, attention masking. |
+| `pyarrow` | 14.x | Reading and writing Parquet files. We use `pq.ParquetWriter` for incremental writes (avoids loading 45M rows into RAM) and `iter_batches` for streaming reads. |
+| `scipy.stats` | — | `linregress` for computing salary_delay_trend and savings_slope (linear regression slope over 24 months). Also used for `spearmanr` in SHAP faithfulness checks. |
+
+### Machine Learning
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `xgboost` | 2.x | Main prediction model. We use `XGBClassifier` with `tree_method='hist'` for fast training. The base paper used XGBoost — we replicate it exactly then extend it. |
+| `scikit-learn` | 1.x | Pipeline construction (`Pipeline`, `ColumnTransformer`), preprocessing (`SimpleImputer`, `OneHotEncoder`), evaluation metrics (`roc_auc_score`, `average_precision_score`, `f1_score`), train/test splitting (`train_test_split`). |
+| `torch` (PyTorch) | 2.x | LSTM model implementation. We use `nn.LSTM`, `nn.Linear`, `pack_padded_sequence`, `pad_packed_sequence`, `BCEWithLogitsLoss`, `Adam`, `ReduceLROnPlateau`. |
+
+### Explainability
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `shap` | 0.4x | `shap.TreeExplainer` computes exact Shapley values for tree models in polynomial time. We use it on both XGBoost models to get per-feature contributions per borrower. |
+
+### Visualisation
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `plotly` | 5.x | All dashboard charts. We use `go.Figure`, `go.Bar`, `go.Scatter`, `go.Heatmap`, `go.Pie`, `go.Indicator` (gauge). Chosen over matplotlib because it produces interactive browser charts. |
+| `matplotlib` | 3.x | Trajectory validation plots during sequence generation (saved to `reports/generator_validation_plots/`). Not used in the dashboard. |
+
+### Dashboard
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `streamlit` | 1.5x | Python-native web app framework. No JavaScript required. Chosen because the entire team knows Python and the dashboard needed to run from a fresh clone in one command. |
+
+### Serialisation and Config
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `pickle` | stdlib | Serialising the fitted sklearn Pipeline (`xgb_baseline_pipeline.pkl`, `model.pkl`). We use this because sklearn Pipelines cannot be trivially serialised to JSON. |
+| `json` | stdlib | All results files (`baseline_results.json`, `model_metrics.json`, etc.). Human-readable and git-diffable. |
+| `yaml` | `pyyaml` | `configs/lending_club.yaml` — paths, feature lists, seeds, hyperparameters. Separates configuration from code. |
+| `hashlib` | stdlib | SHA-256 checksum of `model.pkl` stored in `schema.json`. The dashboard verifies the checksum before loading the model — prevents accidentally loading a stale or corrupt model. |
+
+### Experiment Tracking (V2)
+
+| Library | Version | Why We Used It |
+|---|---|---|
+| `mlflow` | 2.x | Logs parameters, metrics, and model artefacts for every training run. Local file store at `./mlruns`. Used in V2 scripts (`src/v2/tracking.py`). |
+
+---
+
+## 2. Data Files — What is Stored Where
+
+### Raw data (not in git — too large)
+
+| File | Size | Contents |
+|---|---|---|
+| `data/raw/Loan_status_2007-2020Q3.gzip` | ~3 GB | Original Lending Club CSV. 2,925,493 rows, 141 columns. Despite the `.gzip` extension this is a plain CSV. |
+| `data/raw/lending_club_raw.parquet` | ~476 MB | Same data converted to Parquet by `load_raw.py`. Used for all subsequent reading — Parquet is 10x faster to read than CSV for column-selective queries. |
+| `data/raw/LCDataDictionary.xlsx` | Small | Column definitions from Lending Club. Used for reference only — not read by any script. |
+
+### Processed data (not in git — generated by pipeline)
+
+| File | Shape | Contents | Generated by |
+|---|---|---|---|
+| `data/processed/lending_club_clean.parquet` | 1,879,234 × 71 | Cleaned loans with `early_default` label. All leaky and sparse columns removed. | `clean_lending_club.py` |
+| `data/processed/X_test.parquet` | 563,771 × 70 | Frozen 30% test features. Never used for training. | `baseline_xgboost.py` |
+| `data/processed/y_test.parquet` | 563,771 × 1 | Corresponding `early_default` labels for the test set. | `baseline_xgboost.py` |
+| `data/processed/subsample_loan_ids.parquet` | 200,000 × 2 | Fixed loan_id + split (train/test) for the 200k subsample. `loan_id` is the row index in the clean parquet. | `make_subsample.py` |
+| `data/processed/sequence_context_features.parquet` | 1,879,234 × 8 | 7 behavioural summary features + seq_len, one row per borrower. | `build_features.py` |
+| `data/processed/lstm_sequences.parquet` | 45,101,616 × 9 | Per-month LSTM features, 24 rows per borrower (post-padded). | `build_features.py` |
+| `data/processed/lstm_sequences_dense.npy` | (N, 24, 7) float32 | Memory-mapped array for fast LSTM batch loading. Avoids reading Parquet per batch during training. | `prepare_lstm_data.py` |
+| `data/processed/lstm_loan_id_index.parquet` | N × 2 | Maps loan_id to row index in the dense array. | `prepare_lstm_data.py` |
+
+### Synthetic data (not in git)
+
+| File | Size | Contents | Generated by |
+|---|---|---|---|
+| `data/synthetic/behavioural_sequences.parquet` | ~1.1 GB | 45M rows — one per (loan_id, month). 7 columns: salary_credit, salary_delay_days, account_balance, savings_balance, discretionary_spend, emi_status, stress_level. | `generate_behavioural_sequences.py` |
+
+### Reports (committed — small JSON/CSV)
+
+| File | Contents |
+|---|---|
+| `reports/cleaning_audit.csv` | Every dropped column with reason (leaky/sparse/identifier) |
+| `reports/baseline_results.json` | XGBoost AUC, F1, precision, recall, confusion matrix |
+| `reports/baseline_subsample_results.json` | Same metrics on the 200k subsample |
+| `reports/feature_engineering_report.json` | Shape checks, NaN counts, spot-check values for context features |
+| `reports/lstm_results.json` | LSTM test AUC, F1, precision, recall, training history |
+| `reports/lstm_attention_samples.json` | Attention weights for 50 test borrowers (24 weights each) |
+| `reports/shap_local_samples.json` | Per-borrower SHAP values for the same 50 borrowers |
+| `reports/unified_explanations_sample.json` | Combined explanation objects — SHAP + fuzzy + attention narrative |
+| `reports/v2/sensitivity.csv` | AUC lift at 6 shock-gap values |
+| `reports/v2/null_control.json` | AUC when shock gap = 0 (proves lift requires signal) |
+| `reports/v2/ablation.csv` | AUC with/without behavioural features, with/without issue_d |
+
+### Dashboard fixtures (committed — subsample only)
+
+| File | Contents |
+|---|---|
+| `dashboard/data/model_metrics.json` | Static, behavioural, null-control AUC/PR-AUC for display |
+| `dashboard/data/test_predictions.parquet` | p_static, p_behav, y_true, risk_tier for 60k test borrowers |
+| `dashboard/data/sample_borrowers.parquet` | 200 pre-selected borrowers with SHAP drivers and fuzzy labels |
+| `dashboard/data/sample_sequences.parquet` | 24-month sequences for those 200 borrowers |
+| `dashboard/data_v2/explorer_5k.parquet` | 5,000 borrowers with pre-scored risk, tier, drivers, narrative, counterfactual |
+| `dashboard/data_v2/borrowers.parquet` | Full feature rows for the same 5,000 borrowers |
+| `dashboard/data_v2/sequences.parquet` | 24-month sequences for the same 5,000 borrowers |
+| `dashboard/data_v2/model.pkl` | Fitted behavioural XGBoost pipeline for live scoring |
+| `dashboard/data_v2/schema.json` | Column list, bounds, reference scores, model SHA-256 checksum |
+
+---
+
+## 3. Source Code — Every File Explained
+
+### `src/data_generation/`
+
+#### `load_raw.py`
+Reads the 3 GB raw CSV in 100,000-row chunks using `pd.read_csv(..., chunksize=100000)`. On the first chunk it fixes the Arrow schema (forces numeric columns to `float64`, text to `large_utf8`) to avoid schema mismatches across chunks. Writes incrementally to `lending_club_raw.parquet` using `pyarrow.parquet.ParquetWriter`. Never holds more than 100k rows in RAM.
+
+**Key technical detail:** Lending Club's CSV has mixed types in some columns (e.g. a column is mostly numeric but has string values in some rows). Without the fixed schema, PyArrow would infer different types in different chunks and crash on write. The fix reads the first chunk, infers the schema once, and enforces it for all subsequent chunks.
+
+#### `clean_lending_club.py`
+Two-pass streaming cleaner.
+
+**Pass 1:** Reads only column names and counts nulls across all rows in 200k-row batches. Builds the drop list: (a) 47 leaky columns across 6 categories, (b) sparse columns with >40% nulls. Never loads the full dataset into RAM.
+
+**Pass 2:** Streams through the parquet again, keeping only non-dropped columns and rows where `loan_status` is in the resolved set. Constructs `early_default = 1` for charged-off/late loans, `0` for fully paid. Writes to `lending_club_clean.parquet` incrementally.
+
+**Output:** 1,879,234 rows, 71 columns, 20.19% default rate (paper reports 20.20% — the 0.01% gap is documented: we cannot reconstruct "paid but over term" defaults without the leaky `last_pymnt_d` column).
+
+#### `generate_behavioural_sequences.py`
+The synthetic data generator. Implements the two-component stress model:
+
+```
+stress[t] = alpha * static_stress + (1 - alpha) * shock_stress[t]
+```
+
+**Static stress computation:** For each borrower, computes a scalar in [0,1] from three features: `dti` (40% weight), `revol_util` (35%), `grade` (25%). Each feature is min-max normalised. This component is constant across all months for a given borrower.
+
+**Shock stress — AR(1) process:** Each borrower gets an independent AR(1) noise process: `noise[t] = 0.7 * noise[t-1] + N(0, 0.03)`. For borrowers assigned a shock (Bernoulli draw — 35% probability if `early_default=1`, 12% if `early_default=0`), a shock onset month is sampled (weighted toward the middle third), stress ramps over 2-3 months to a peak of 0.55-0.90, then holds elevated.
+
+**Leakage guard:** `early_default` is used ONLY to set the Bernoulli probability. It never appears in any feature value computation. This is enforced by code structure and documented with an in-file assertion.
+
+**Seven generated signals per (loan_id, month):**
+- `salary_credit` = `annual_inc/12` × (1 + AR1 noise ~5%)
+- `salary_delay_days` = `stress[t]` × 10 + noise. Ranges 0-10 days.
+- `account_balance` = previous balance + salary - EMI - discretionary spend. Stateful.
+- `savings_balance` = starts at 1-3 months of income, reduced by stress.
+- `discretionary_spend` = baseline spend × (1 + 0.3 × stress_delta) for spikes, × (1 - 0.4 × stress) for compression.
+- `emi_status` = logistic function of `stress[t]` determines P(missed) and P(delayed).
+- `stress_level` = internal value kept for validation, not fed to any model.
+
+**Processing strategy:** Borrowers processed in chunks of 50,000. Each chunk uses a separate `numpy.random.Generator` seeded deterministically from the loan_id, ensuring reproducibility without shared state.
+
+### `src/features/`
+
+#### `build_features.py`
+Transforms 45M-row raw sequences into the two inputs the LSTM needs.
+
+**Output 1 — LSTM per-month features** (`lstm_sequences.parquet`):
+Streams through the sequence parquet 50,000 borrowers at a time using `pyarrow.iter_batches`. For each chunk:
+1. Computes per-borrower z-scores for 4 continuous features using `groupby` + `transform`. Z-score formula: `(x - mean_i) / std_i` where mean and std are computed over borrower i's own sequence (not global). Guarded divide: if std=0, result is 0.0 not NaN.
+2. Computes month-over-month deltas using `groupby` + `diff().fillna(0)`.
+3. Encodes `emi_status` as ordinal: on_time=0, delayed=1, missed=2.
+4. Post-pads each borrower to exactly 24 months with zero-rows.
+5. Writes the chunk to `lstm_sequences.parquet` incrementally.
+
+**Output 2 — Context features** (`sequence_context_features.parquet`):
+One row per borrower with 7 summary statistics:
+
+| Feature | Formula | Library used |
+|---|---|---|
+| `salary_stability_idx` | `std(salary_credit) / mean(salary_credit)` | numpy |
+| `salary_delay_trend` | `linregress(months, salary_delay_days).slope` | scipy.stats |
+| `savings_slope` | `linregress(months, savings_balance).slope` | scipy.stats |
+| `savings_volatility` | `std(savings_balance)` | numpy |
+| `cashflow_compression` | `mean(spend[:T/2]) / mean(spend[T/2:])` | numpy |
+| `emi_stress_count` | `sum(emi_status in {delayed, missed})` | pandas |
+| `seq_len` | `len(actual_months)` | pandas |
+
+### `src/models/`
+
+#### `baseline_xgboost.py`
+Faithful reproduction of Monje et al. (2025). Key implementation details:
+
+**Pre-processing (before sklearn pipeline):**
+- Ordinal encoding: `grade` A=1...G=7, `sub_grade` AA1=1...GG5=35, `emp_length` "<1 year"=0..."10+ years"=10. Uses Python dict `.map()`.
+- Date columns: `issue_d`, `earliest_cr_line` converted to months since January 2007 using `pd.to_datetime` then `(year-2007)*12 + month`.
+- Percentage strings: `int_rate` "10.75%" → 10.75 using `.str.replace('%','').astype(float)`.
+- Term: "36 months" → 36 using `.str.replace('months','').str.strip().astype(float)`.
+
+**sklearn Pipeline:**
+```
+ColumnTransformer
+  numeric columns  → SimpleImputer(strategy='median')
+  nominal columns  → SimpleImputer(strategy='constant', fill_value='missing')
+                   → OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+XGBClassifier(max_depth=6, min_child_weight=5, gamma=10, n_estimators=300, ...)
+```
+
+**Split:** `train_test_split(X, y, test_size=0.30, stratify=y, random_state=42)`. The test set is frozen immediately to `X_test.parquet` and `y_test.parquet` — these files are used by all subsequent models for fair comparison.
+
+#### `baseline_xgboost_subsample.py`
+Same as above but restricted to the 200k subsample (`subsample_loan_ids.parquet`). Uses the same frozen loan_ids so results are comparable. Writes to `reports/baseline_subsample_results.json`.
+
+#### `xgboost_behavioural.py` (Phase 2.5)
+Extends the baseline by joining the 7 context features to the static features before training. All preprocessing and hyperparameters are identical to the baseline. The only difference is 78 input columns instead of 71. This isolates the effect of adding behavioural features on a tree model, without any LSTM complexity.
+
+**Result:** AUC 0.7698 vs baseline 0.7345 — the +0.034 lift is entirely attributable to the 7 behavioural features.
+
+#### `lstm_model.py`
+Full LSTM training script. Architecture:
+
+```
+Input: (batch, 24, 7) per-month features
+       (batch, 6)     context features
+
+LSTM:
+  input_size  = 7
+  hidden_size = 64
+  num_layers  = 2
+  batch_first = True
+  dropout     = 0.2 (between layers only)
+  unidirectional (not bidirectional — causality)
+
+Packed sequences:
+  pack_padded_sequence(seq, seq_lens, enforce_sorted=False)
+  → lstm processes only real months, not zero-padded positions
+  pad_packed_sequence(..., total_length=24)
+
+Masked attention pooling:
+  scores = Linear(64→1)(lstm_out)       # (batch, 24)
+  mask   = (timestep >= seq_len)         # True at padded positions
+  scores.masked_fill(mask, -inf)
+  attn_w = softmax(scores)              # (batch, 24)
+  pooled = sum(attn_w * lstm_out)       # (batch, 64)
+
+Context branch:
+  ctx_dense = ReLU(Linear(6→16)(ctx))   # (batch, 16)
+
+Fusion:
+  fused  = concat([pooled, ctx_dense])  # (batch, 80)
+  logit  = Linear(64→1)(Dropout(0.3)(ReLU(Linear(80→64)(fused))))
+
+Loss:    BCEWithLogitsLoss (no pos_weight for primary run)
+Optim:   Adam(lr=1e-3, weight_decay=1e-5)
+Sched:   ReduceLROnPlateau(mode='max', patience=3, factor=0.5)
+Early stop: patience=5 on val AUC
+```
+
+**Data loading:** A dense `(N, 24, 7)` float32 numpy array is loaded once into RAM (~1.26 GB for 1.87M borrowers). `LoanSequenceDataset` indexes into this array — no I/O per batch. This is the standard approach for LSTM training on tabular sequences.
+
+**Training split:** 10% of the training set is held out as validation (stratified). Test set is the same frozen 30% from Phase 2 — never touched during training.
+
+#### `prepare_lstm_data.py`
+Converts `lstm_sequences.parquet` to the dense numpy array. Reads the parquet in sorted order by `(loan_id, month)`, reshapes each borrower's 24 rows into a (24, 7) block, and stacks all blocks into a (N, 24, 7) array. Also writes `lstm_loan_id_index.parquet` mapping row index to loan_id.
+
+#### `full_metrics.py`
+Loads all saved model outputs and computes the full metric suite (ROC-AUC, PR-AUC, Brier score, precision, recall, F1 at best-F1 threshold) for all models on the same test set. Writes `reports/full_metrics_comparison.json`. Used for the dashboard Results page.
+
+### `src/explainability/`
+
+#### `shap_explainer.py`
+Uses `shap.TreeExplainer` which computes exact Shapley values for tree ensembles using the Tree SHAP algorithm (Lundberg et al., 2018). Exact means no sampling — values are computed analytically in O(TLD^2) where T=trees, L=leaves, D=depth.
+
+**Two models explained:**
+1. Static XGBoost (`xgb_baseline_pipeline.pkl`) — identifies which static features drive the global model.
+2. Behavioural XGBoost (`xgb_behavioural_pipeline.pkl`) — identifies both static and behavioural feature contributions.
+
+**Global SHAP:** Runs on 1,000 test borrowers sampled uniformly. Produces beeswarm plots — each dot is one borrower, x-axis is SHAP value, colour is feature value. Shows both importance and direction simultaneously.
+
+**Local SHAP:** Runs on the same 50 test borrowers whose LSTM attention weights are saved. Produces per-borrower top-5 SHAP values split into static drivers and behavioural drivers. Saved to `shap_local_samples.json`.
+
+#### `fuzzy_surrogate.py`
+Implements the base paper's 7-step 2-tuple fuzzy linguistic surrogate algorithm exactly:
+
+1. Train a shallow decision tree (`max_depth=4`) on model predicted probabilities (not the original labels — this is a surrogate, not a classifier).
+2. Extract IF/THEN rules from tree leaves.
+3. For each numeric split threshold, fuzzify using triangular membership functions over 5 linguistic terms: Very Low / Low / Medium / High / Very High.
+4. Each split becomes e.g. `IF cashflow_compression IS (High, +0.08)`.
+5. The 2-tuple `(label, delta)` captures position within the fuzzy set — delta = 0.0 is the centre, positive means above centre.
+
+**Fidelity:** The surrogate R² against model predictions is 0.775 (base paper achieves 0.806-0.808). The gap is expected — an LSTM is harder to approximate with a shallow tree than a single XGBoost.
+
+#### `unified_explanation.py`
+Joins the three explanation sources into one JSON object per borrower:
+
+```python
+{
+  "loan_id": 1077501,
+  "predicted_risk_linguistic": "(High, +0.1250)",
+  "top_static_drivers": [
+    {"feature": "dti", "shap_value": 0.18},
+    {"feature": "revol_util", "shap_value": 0.14}
+  ],
+  "top_behavioural_drivers": [
+    {"feature": "emi_stress_count", "shap_value": 0.21},
+    {"feature": "cashflow_compression", "shap_value": 0.16}
+  ],
+  "attention_focus_months": [14, 15, 16],
+  "attention_narrative": "The model focused most on months 14-16,
+    where the borrower showed salary delayed 8 days above baseline
+    and EMI missed."
+}
+```
+
+The attention narrative generator reads raw (non-z-scored) sequence values for the peak attention months, computes how much each signal deviated from the borrower's own baseline, and fills a template. Completely deterministic — no LLM.
+
+### `src/agents/`
+
+#### `common.py`
+Shared utility functions for all agents. Loads `sample_borrowers.parquet` (borrower features), `test_predictions.parquet` (model scores), and `sequence_context_features_subsample.parquet` (behavioural indices). Provides `borrower_record(loan_id)`, `prediction_record(loan_id)`, `test_context()`, and `clean_display_drivers()` (filters date-derived features from SHAP output for display).
+
+#### `agent1_behaviour.py`
+**What it does:** For each of the 7 context features, computes what percentile the borrower's value falls at within the 60,000-borrower test cohort. Flags features where the borrower is in the top 10% of risky direction (e.g. top 10% of `emi_stress_count` = very high stress).
+
+**Algorithm:** Uses mid-rank percentile formula: `P = mean(values < x) + 0.5 * mean(values == x)`. This handles ties correctly without arbitrary tie-breaking.
+
+**Output:** A list of anomalies (features in the top decile of risk direction) with their percentile values.
+
+#### `agent2_risk.py`
+**What it does:** Reads pre-computed model scores from `test_predictions.parquet`. Computes the confidence margin — the minimum distance from the borrower's percentile to any tier boundary (0.125, 0.375, 0.625, 0.875). A margin of 0.05 means the borrower is within 5 percentile points of a tier change.
+
+**Output:** `p_static`, `p_behav`, `tier`, `behavioural_percentile`, `confidence_margin`.
+
+#### `agent3_explain.py`
+**What it does:** Branches on `confidence_margin`. If margin > 0.05, the prediction is confident — fuzzy rule alone suffices. If margin <= 0.05 (borderline), SHAP drivers are added to give concrete feature-level evidence for the uncertain classification.
+
+**Branch logic:**
+```
+if confidence_margin > 0.05:
+    branch = "fuzzy-only"
+    output = {fuzzy_risk}
+else:
+    branch = "SHAP+fuzzy"
+    output = {fuzzy_risk, display_drivers}
+```
+
+#### `agent4_intervene.py`
+**What it does:** Maps `(tier, top_driver)` to a recommended action using a deterministic rule engine. Rule IDs are structured strings (e.g. `H_EMI_02` = High risk, EMI-driven, rule variant 2). Actions are tiered by urgency:
+
+- Very High: "EMI restructuring + RM escalation" — contact within 48 hours
+- High: "EMI restructuring" — contact within 7 days
+- Medium: "Proactive outreach + monitoring"
+- Low/Very Low: "Standard periodic review"
+
+**Why rule-based and not ML:** Bank compliance requires auditability. Every recommendation must be traceable to a specific rule. "The model decided" is not acceptable to a regulator. The rule engine produces the same output for the same input, every time.
+
+#### `orchestrator.py`
+Chains all 4 agents in sequence: Agent 1 → Agent 2 → Agent 3 → Agent 4. Each agent receives the original `loan_id` plus the output of the previous agent. Returns a `steps` list where each element has `inputs`, `rule_applied`, `output`, and `simulated: True`.
+
+### `src/v2/`
+
+#### `common.py`
+Shared utilities for V2 scripts. Loads `configs/lending_club.yaml` for all paths and parameters. Provides `load_cohort()` (joins clean data with subsample split), `validate_context()` (checks context features have correct shapes and no infinite values), `metrics()` (computes full metric suite), `choose_threshold()` (finds best-F1 threshold from precision-recall curve), `sha256()` (file checksum for model integrity).
+
+#### `experiments.py`
+The sensitivity sweep and null-control experiments. For each `gap` in `[0.00, 0.03, 0.06, 0.11, 0.17, 0.23]`:
+1. Sets `p_shock_default = 0.12 + gap`, `p_shock_nondefault = 0.12`.
+2. Regenerates synthetic sequences for the 200k subsample using the gap configuration.
+3. Computes context features using `fast_context()` — a vectorised numpy implementation equivalent to V1's `build_context_features()` but ~10x faster on complete 24-month sequences.
+4. Trains behavioural XGBoost (same hyperparameters as baseline).
+5. Evaluates on the frozen test split.
+6. Logs all parameters and metrics to MLflow.
+
+**Null control:** Special run with `gap = 0.00` (p_shock_default = p_shock_nondefault = 0.12). Expected result: AUC ≈ static baseline. Actual result: 0.7255 vs static 0.7254. Confirms lift requires signal.
+
+**`stress_values()` function:** Computes the static stress component using training-only scaling to avoid data leakage. The min-max normalisation is computed on the training split only, then applied to the full cohort. V1 used global scaling which allowed test data to influence normalisation bounds.
+
+#### `evaluate.py`
+Post-training evaluation suite:
+- **PSI (Population Stability Index):** Computes PSI per feature between training years and out-of-time test year. PSI > 0.2 flags distributional drift.
+- **Calibration:** Fits an isotonic regression calibrator and reports Brier score before and after.
+- **SHAP faithfulness:** Removes top-k SHAP features (k=1,3,5) and measures AUC drop vs removing random k features. If SHAP features are genuinely the most important, their removal should drop AUC more than random removal.
+- **Surrogate fidelity:** Fits a shallow decision tree on model probabilities, reports R² (how well the surrogate approximates the black-box model).
+
+#### `scoring.py`
+The inference module used by the dashboard. Loads the demo bundle (`model.pkl` + `schema.json`) once using `@lru_cache`. On load, calls `_patch_imputers()` to fix the sklearn 1.7 → 1.8 rename (`_fill_dtype` → `_fit_dtype`). Exposes `score(loan_id)` and `score(features=dict)`. Also implements `counterfactual()` — a deterministic grid search over the 4 mutable behavioural features to find the smallest change that drops the borrower one risk tier.
+
+#### `tracking.py`
+MLflow integration. `setup()` configures the local file store. `start_run(experiment, params)` opens a new MLflow run and logs all configuration parameters. Used by `experiments.py` and GPU training scripts.
+
+### `src/utils/`
+
+#### `make_subsample.py`
+Creates the fixed 200k subsample. Reconstructs the original 70/30 split (same random_state=42, same stratification) then samples 140k from the training partition and 60k from the test partition, each stratified on `early_default`. Verifies the reconstructed test IDs match the saved `X_test.parquet`. Writes `subsample_loan_ids.parquet` with columns `loan_id` and `split` (train/test).
+
+---
+
+## 4. Algorithm Details
+
+### XGBoost (Gradient Boosted Decision Trees)
+
+XGBoost builds an ensemble of decision trees sequentially. Each tree corrects the residual errors of the previous ensemble. For binary classification:
+
+- **Objective:** `binary:logistic` — minimises log-loss
+- **Regularisation:** `gamma=10` (minimum loss reduction for a split), `min_child_weight=5` (minimum sum of instance weights in a leaf) — both prevent overfitting
+- **Column subsampling:** `colsample_bytree=0.8` — each tree sees 80% of features randomly, reducing correlation between trees
+- **Paper hyperparameters:** `max_depth=6, n_estimators=300, learning_rate=0.1, subsample=0.8`
+
+### SHAP (SHapley Additive exPlanations)
+
+SHAP values are based on Shapley values from cooperative game theory. For a prediction f(x), the SHAP value φ_i for feature i is:
+
+```
+φ_i = sum over all subsets S not containing i of:
+      |S|!(|M| - |S| - 1)! / |M|! * [f(S ∪ {i}) - f(S)]
+```
+
+This computes the average marginal contribution of feature i across all possible orderings of features. `TreeExplainer` computes this exactly (not via sampling) using the tree structure in polynomial time.
+
+**What SHAP values mean in this project:** A SHAP value of +0.5 for `emi_stress_count` means that feature pushed the log-odds of default up by 0.5 for this specific borrower. Converting to probability: if the base probability was 20%, adding 0.5 log-odds raises it to approximately 32%.
+
+### LSTM (Long Short-Term Memory)
+
+LSTM processes sequences by maintaining a hidden state and cell state across timesteps. At each timestep t:
+
+```
+Forget gate: f_t = sigmoid(W_f * [h_{t-1}, x_t] + b_f)
+Input gate:  i_t = sigmoid(W_i * [h_{t-1}, x_t] + b_i)
+Cell update: g_t = tanh(W_g * [h_{t-1}, x_t] + b_g)
+Cell state:  C_t = f_t * C_{t-1} + i_t * g_t
+Output gate: o_t = sigmoid(W_o * [h_{t-1}, x_t] + b_o)
+Hidden state: h_t = o_t * tanh(C_t)
+```
+
+The forget gate controls how much of the previous cell state to retain. This is what allows LSTM to model long-range dependencies — it can "remember" that a salary was delayed 10 months ago when evaluating the current month.
+
+### Attention Mechanism
+
+After the LSTM produces a hidden state for each timestep (h_0...h_23), we want a single vector summarising the whole sequence. Simple averaging loses information about which months matter most. Attention learns this:
+
+```
+score_t = Linear(h_t)         # scalar score per timestep
+mask_t  = (t >= seq_len)      # True for padded months
+score_t = -inf for padded     # masked out before softmax
+alpha_t = softmax(scores)     # attention weights, sum to 1
+pooled  = sum(alpha_t * h_t)  # weighted sum of hidden states
+```
+
+The resulting `alpha` weights tell us which months the model paid most attention to. For a borrower who defaulted, high weights on months 14-16 (where EMI was missed) are interpretable and auditable.
+
+### Fuzzy 2-Tuple Surrogate
+
+A fuzzy 2-tuple `(label, delta)` represents a value within a linguistic term precisely:
+- `(High, 0.0)` = exactly the centre of the High fuzzy set
+- `(High, +0.08)` = 8% above centre, shifting toward Very High
+- `(Medium, -0.12)` = 12% below centre of Medium, shifting toward Low
+
+The surrogate builds IF/THEN rules where each condition and each conclusion is a 2-tuple, giving human-readable explanations with quantified precision beyond just categorical labels.
+
+---
+
+## 5. Data Flow — End to End
+
+```
+Lending Club CSV (2.9M rows, 141 cols)
+         |
+         | load_raw.py
+         v
+lending_club_raw.parquet (476 MB)
+         |
+         | clean_lending_club.py
+         | - Drop 47 leaky cols
+         | - Drop 25 sparse cols (>40% null)
+         | - Keep only resolved loans
+         | - Build early_default label
+         v
+lending_club_clean.parquet (1.87M rows, 71 cols)
+         |
+         +-------------------+
+         |                   |
+         | baseline_          | generate_behavioural_sequences.py
+         | xgboost.py         | - AR(1) stress model
+         | - 70/30 split      | - 7 signals per month
+         | - sklearn pipeline | - 24 months per borrower
+         | - XGBClassifier    v
+         v         behavioural_sequences.parquet (45M rows)
+  X_test.parquet            |
+  xgb_baseline_pipeline.pkl | build_features.py
+                            | - Per-borrower z-score
+                            | - Month-over-month deltas
+                            | - 7 context features
+                            v
+                  lstm_sequences.parquet (45M rows)
+                  sequence_context_features.parquet (1.87M rows)
+                            |
+         +------------------+------------------+
+         |                                     |
+         | xgboost_behavioural.py              | prepare_lstm_data.py
+         | - Static + 7 context features        | - Dense .npy array
+         | - AUC 0.7698                        v
+         v                           lstm_sequences_dense.npy
+  xgb_behavioural_pipeline.pkl                |
+         |                                     | lstm_model.py
+         | shap_explainer.py                   | - 2-layer LSTM
+         | - TreeExplainer                     | - Masked attention
+         | - Global beeswarm                   | - Fusion layer
+         | - Local 50 borrowers                | - AUC 0.635
+         v                                     v
+  shap_local_samples.json              lstm_best.pt
+         |                             lstm_attention_samples.json
+         |                                     |
+         +------------------+------------------+
+                            |
+                   unified_explanation.py
+                   - SHAP + fuzzy + attention
+                            |
+                            v
+               unified_explanations_sample.json
+                            |
+                   4-agent pipeline
+                   agent1 -> agent2 -> agent3 -> agent4
+                            |
+                            v
+                     dashboard/app_v2.py
+                     - Live scoring via scoring.py
+                     - 5,000-borrower explorer
+                     - SHAP bar charts
+                     - LIME counterfactuals
+                     - Narrative explanations
+```
+
+---
+
+## 6. Key Design Decisions with Justification
+
+### Why per-borrower Z-score instead of global?
+
+A borrower earning $20k/year and one earning $200k/year will have savings balances that differ by 10x. If we z-score globally, the low-income borrower's $200 drop in savings has a small z-score and looks unimportant. But relative to their income it's significant. Per-borrower z-score preserves the within-borrower dynamics: "savings fell 2 standard deviations below your personal average" is meaningful regardless of absolute income level.
+
+**Guarded divide:** If a borrower has zero standard deviation (all feature values identical across months), the denominator would be zero. We set the normalised value to 0.0 in this case. This ensures no NaNs propagate into the LSTM.
+
+### Why pack_padded_sequence?
+
+Sequences range from 2 to 24 months (capped at loan term). We cannot feed variable-length sequences directly to an LSTM in a batch — PyTorch requires fixed-size tensors. Options:
+1. **Truncate** all sequences to the minimum length — loses information.
+2. **Pad with zeros** — LSTM processes meaningless zero-padded positions, corrupting the hidden state.
+3. **Pack** the sequences — PyTorch skips padded positions entirely, maintaining correct hidden states.
+
+We use option 3. `pack_padded_sequence` rearranges the batch so the LSTM only processes real timesteps. `pad_packed_sequence` restores the full (batch, 24, hidden) shape for the attention layer.
+
+### Why mask the attention layer?
+
+After packing/unpacking, the output tensor for padded positions contains the last valid hidden state repeated (not zero). Without masking, the attention softmax would assign non-zero weights to these positions, diluting the signal from real months. By setting scores to -inf before softmax, padded positions receive exactly zero attention weight.
+
+### Why unidirectional LSTM?
+
+A bidirectional LSTM processes each sequence in both forward and backward directions, letting each timestep's representation incorporate information from all future months. This would mean the model's view of month 5 is influenced by what happened in month 20. In production deployment you will never have month 20's data when you are at month 5. Unidirectional preserves causal order — the model can only use information available up to the current month.
+
+### Why frozen test split?
+
+If we re-split data for each model experiment, we cannot compare AUC numbers across models — a different test set composition would cause differences that are not attributable to the model. By freezing the 30% test split at Phase 2 and using `X_test.parquet`/`y_test.parquet` for every model, all AUC comparisons are on identical data.
+
+### Why synthetic behavioural data?
+
+Lending Club publishes only application-time static features plus the final outcome. No transaction records, no monthly statements, no payment history. To build a temporal model we need monthly signals. Options:
+1. **Use a different dataset** with transaction data — none publicly available at this scale with labels.
+2. **Use only static features** — this is what all prior work does.
+3. **Generate synthetic sequences** that follow a principled stress model.
+
+We chose option 3 with an explicit leakage guard (label used only to set shock probability) and an ablation experiment (null-control) to validate that the signal is real.
+
+### Why SHA-256 checksum on model.pkl?
+
+Pickle files are mutable. If `model.pkl` is accidentally replaced with a different model (e.g. from a different training run), the dashboard would load it silently and produce incorrect scores. The SHA-256 checksum stored in `schema.json` is computed at build time and verified at load time. If they don't match, `bundle()` raises a `ValueError` immediately rather than producing silently wrong results.
+
+---
+
+## 7. How the Dashboard Works Technically
+
+### Startup sequence
+
+1. `streamlit run dashboard/app_v2.py` launches a Python process.
+2. `sys.path.insert(0, ROOT)` allows imports from `src/`.
+3. `bundle()` loads `model.pkl` + `schema.json` + `borrowers.parquet` + reference scores. `@lru_cache(maxsize=1)` ensures this happens once per session, not on every page render.
+4. `data()` loads `explorer_5k.parquet` into memory. `@st.cache_data` ensures this is loaded once and reused across page navigations.
+
+### Live scoring flow (Score a Borrower page)
+
+1. User selects a loan_id or uploads a CSV.
+2. `score(loan_id)` calls `bundle()` (cached), reads the borrower's raw features from `borrowers.parquet`.
+3. `preprocess_features()` applies the same transformations as training (ordinal encoding, date conversion, etc.).
+4. `model.predict_proba(X)[0, 1]` runs inference through the full sklearn pipeline.
+5. `tier()` computes the percentile rank by binary searching the reference score array.
+6. `drivers()` runs XGBoost's `get_booster().predict(pred_contribs=True)` — this is the XGBoost-native SHAP implementation, faster than calling the `shap` library for single predictions.
+7. `counterfactual()` runs a deterministic grid search over `emi_stress_count`, `salary_delay_trend`, `savings_slope`, `cashflow_compression` — evaluating at most 3^4 = 81 candidate combinations.
+8. `intervention()` calls `agent4_intervene.run()` with the tier and top drivers.
+
+### Why Streamlit and not Flask/FastAPI + React?
+
+The entire team knows Python. A React frontend would require a JavaScript developer and a separate deployment. Streamlit compiles Python code directly to a browser UI. The tradeoff is less customisation — we mitigate this with raw HTML/CSS injected via `st.markdown(..., unsafe_allow_html=True)` for the custom card styles, gauges, and explanation boxes.
+
+### The `_patch_imputers()` function
+
+`model.pkl` was built with sklearn 1.7.2. The dashboard environment has sklearn 1.8.0. Between these versions, sklearn renamed an internal attribute on `SimpleImputer` from `_fill_dtype` to `_fit_dtype`. When `predict_proba` is called, the pipeline's `ColumnTransformer` calls each imputer's `transform()` method which references `self._fill_dtype` — this attribute no longer exists in 1.8.0, causing an `AttributeError`.
+
+The patch adds both attribute names to every `SimpleImputer` in the pipeline immediately after loading:
+```python
+if hasattr(step, '_fill_dtype') and not hasattr(step, '_fit_dtype'):
+    step._fit_dtype = step._fill_dtype
+elif hasattr(step, '_fit_dtype') and not hasattr(step, '_fill_dtype'):
+    step._fill_dtype = step._fit_dtype
+```
+
+This makes the loaded model work on both sklearn versions without retraining.
